@@ -1,7 +1,7 @@
 import AppKit
 import LumoCore
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let slides = SlideController()
     private let corners = CornerController(store: CornerStore())
     private let settingsModel = SettingsModel()
@@ -10,7 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private let enabledItem = NSMenuItem(title: "Aktif", action: #selector(toggleEnabled), keyEquivalent: "")
+    private let enabledItem = NSMenuItem(title: "Slide dan pojok aktif", action: #selector(toggleEnabled), keyEquivalent: "")
+    private let loginItem = NSMenuItem(title: "Buka otomatis saat login", action: #selector(toggleLoginItem), keyEquivalent: "")
     private let permissionItem = NSMenuItem(title: "Izinkan Accessibility (klik pojok dan kunci kursor)…",
                                             action: #selector(openAccessibilitySettings), keyEquivalent: "")
     private let errorItem = NSMenuItem(title: "Touchpad bawaan tidak terbaca", action: nil, keyEquivalent: "")
@@ -29,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.slides.update(touches)
         }
         startTouchpad()
+        LoginItem.logStatus()
 
         // Callback touchpad bisa mati setelah Mac bangun dari sleep.
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -85,12 +87,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setUpMenu() {
         let menu = NSMenu()
+        menu.delegate = self
         let settingsItem = NSMenuItem(title: "Pengaturan…", action: #selector(openSettings), keyEquivalent: ",")
         enabledItem.state = .on
         errorItem.isHidden = true
-        menu.items = [enabledItem, settingsItem, permissionItem, errorItem, .separator(),
+        menu.items = [enabledItem, permissionItem, errorItem, .separator(), settingsItem, loginItem, .separator(),
                       NSMenuItem(title: "Keluar dari Lumo", action: #selector(NSApplication.terminate), keyEquivalent: "q")]
-        [enabledItem, settingsItem, permissionItem].forEach { $0.target = self }
+        [enabledItem, loginItem, settingsItem, permissionItem].forEach { $0.target = self }
         statusItem.menu = menu
         showIdle()
     }
@@ -108,6 +111,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         corners.isEnabled = slides.isEnabled
         enabledItem.state = slides.isEnabled ? .on : .off
     }
+
+    func menuNeedsUpdate(_ menu: NSMenu) { loginItem.state = LoginItem.isEnabled ? .on : .off }
+
+    @objc private func toggleLoginItem() { LoginItem.toggle() }
 
     @objc private func openSettings() { settings.show() }
 
