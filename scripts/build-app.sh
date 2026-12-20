@@ -24,6 +24,12 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </dict>
 </plist>
 PLIST
-# Tanda tangan ad-hoc: izin Accessibility perlu dikasih ulang setiap habis build.
-codesign --force --sign - "$APP"
+CERT="Lumo Local Signing"
+if security find-certificate -c "$CERT" >/dev/null 2>&1; then
+    codesign --force --sign "$CERT" "$APP"
+else
+    echo "Tanpa sertifikat lokal: izin Accessibility bakal reset setiap habis build."
+    echo "Jalankan scripts/create-signing-cert.sh sekali buat menghindarinya."
+    codesign --force --sign - "$APP"
+fi
 echo "Jadi: $APP"
