@@ -5,6 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let slides = SlideController()
     private let corners = CornerController(store: CornerStore())
     private let settingsModel = SettingsModel()
+    private let hud = SlideHUD()
     private lazy var settings = SettingsWindow(store: corners.store, model: settingsModel) { [weak self] in
         self?.openAccessibilitySettings()
     }
@@ -18,11 +19,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setUpMenu()
-        slides.onChange = { [weak self] side, value in
-            self?.show(symbol: side == .left ? "speaker.wave.2.fill" : "sun.max.fill",
-                       text: " \(Int((value * 100).rounded()))%")
-        }
-        slides.onEnd = { [weak self] in self?.showIdle() }
+        slides.onChange = { [weak self] side, value in self?.hud.show(side, value: value) }
+        slides.onEnd = { [weak self] in self?.hud.hide() }
         corners.shouldPress = { [weak self] in !(self?.slides.isSliding ?? false) }
         corners.onPress = { [weak self] in self?.slides.ignoreCurrentTouch() }
         Touchpad.onTouches = { [weak self] touches in
@@ -95,15 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                       NSMenuItem(title: "Keluar dari Lumo", action: #selector(NSApplication.terminate), keyEquivalent: "q")]
         [enabledItem, loginItem, settingsItem, permissionItem].forEach { $0.target = self }
         statusItem.menu = menu
-        showIdle()
-    }
-
-    private func showIdle() { show(symbol: "circle.lefthalf.filled", text: "") }
-
-    private func show(symbol: String, text: String) {
-        statusItem.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Lumo")
-        statusItem.button?.imagePosition = .imageLeading
-        statusItem.button?.title = text
+        statusItem.button?.image = NSImage(systemSymbolName: "circle.lefthalf.filled", accessibilityDescription: "Lumo")
     }
 
     @objc private func toggleEnabled() {
